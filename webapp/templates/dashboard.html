@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Clinical Dashboard - {% if current_user.is_clinic_owner %}{{ clinic.name }}{% else %}Dental AI{% endif %}{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;">
+        <div>
+            <h1 class="page-title">
+                {% if current_user.is_clinic_owner %}
+                    {{ clinic.name }} Dashboard
+                {% else %}
+                    AI-Assisted Dental Nerve Mapping
+                {% endif %}
+            </h1>
+            <p class="page-subtitle">
+                {% if current_user.is_clinic_owner %}
+                    Hospital &amp; Clinic Administrative Command &bull; Mandibular Canal Analytics
+                {% else %}
+                    Mandibular Canal &amp; Tooth–Canal Assessment Platform
+                {% endif %}
+            </p>
+        </div>
+        <div>
+            {% if current_user.is_clinic_owner %}
+            <a href="{{ url_for('clinic.new_doctor') }}" class="btn btn-primary">
+                + Provision Doctor
+            </a>
+            <a href="{{ url_for('clinic.doctors') }}" class="btn btn-outline" style="margin-left: 0.5rem;">
+                Manage Roster
+            </a>
+            {% else %}
+            <a href="{{ url_for('analysis.new') }}" class="btn btn-primary btn-lg">
+                + New Analysis
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Welcome Area -->
+<div class="card" style="background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%); border-color: #DBEAFE;">
+    <div class="card-body" style="padding: 1.5rem 2rem;">
+        <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
+            Welcome, {{ current_user.name }}
+            <span style="font-size: 0.8rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); margin-left: 0.5rem; background: {% if current_user.is_clinic_owner %}#EDE9FE; color: #6D28D9;{% else %}#E0F2FE; color: #0369A1;{% endif %}">
+                {% if current_user.is_clinic_owner %}Clinic Owner &bull; {{ clinic.name }}{% else %}Practitioner &bull; {{ clinic.name }}{% endif %}
+            </span>
+        </h2>
+        <p style="color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 0;">
+            {% if current_user.is_clinic_owner %}
+                Manage authorized doctors and monitor clinic-wide panoramic radiograph analyses, IAN centerline segmentations, and clinical reports across your hospital organization.
+            {% else %}
+                Upload a panoramic dental radiograph to execute AI-assisted mandibular canal segmentation and proximity distance mapping for {{ clinic.name }}.
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- Metric Cards -->
+<div class="metrics-grid">
+    <div class="metric-card">
+        <span class="metric-label">
+            {% if current_user.is_clinic_owner %}Clinic Total Scans{% else %}Total Analyses{% endif %}
+        </span>
+        <span class="metric-value">{{ total_count }}</span>
+        <span class="metric-sub">
+            Today: <strong>{{ today_count }}</strong> &bull; {% if current_user.is_clinic_owner %}Clinic total{% else %}Personal scans{% endif %}
+        </span>
+    </div>
+    <div class="metric-card">
+        <span class="metric-label">Completed Scans</span>
+        <span class="metric-value" style="color: var(--success);">{{ completed_count }}</span>
+        <span class="metric-sub">Processed with clinical output</span>
+    </div>
+    {% if current_user.is_clinic_owner %}
+    <div class="metric-card">
+        <span class="metric-label">Authorized Doctors</span>
+        <span class="metric-value" style="color: #6D28D9;">{{ total_doctors }}</span>
+        <span class="metric-sub">{{ active_doctors }} active practitioners</span>
+    </div>
+    {% else %}
+    <div class="metric-card">
+        <span class="metric-label">Failed / Flagged</span>
+        <span class="metric-value" style="color: {% if failed_count > 0 %}var(--danger){% else %}var(--muted){% endif %};">
+            {{ failed_count }}
+        </span>
+        <span class="metric-sub">Inference or input failures</span>
+    </div>
+    {% endif %}
+    <div class="metric-card">
+        <span class="metric-label">Latest Activity</span>
+        <span class="metric-value" style="font-size: 1.15rem; font-weight: 700; margin-top: 0.35rem;">
+            {% if latest_analysis %}
+                {{ latest_analysis.created_at.strftime('%b %d, %H:%M') }}
+            {% else %}
+                None Yet
+            {% endif %}
+        </span>
+        <span class="metric-sub">
+            {% if latest_analysis %}
+                Status: {{ latest_analysis.status }}
+            {% else %}
+                No scans submitted
+            {% endif %}
+        </span>
+    </div>
+</div>
+
+<!-- Recent Activity Area -->
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 class="card-title" style="margin-bottom: 0;">
+                {% if current_user.is_clinic_owner %}Recent Clinic Radiograph Analyses{% else %}Recent Radiograph Analyses{% endif %}
+            </h2>
+            <span style="font-size: 0.8rem; color: var(--muted); font-weight: 600;">
+                {% if current_user.is_clinic_owner %}Last 5 clinic submissions{% else %}Last 5 personal submissions{% endif %}
+            </span>
+        </div>
+        {% if total_count > 0 %}
+        <a href="{{ url_for('main.history') }}" class="btn btn-outline btn-sm">
+            View All Analyses &rarr;
+        </a>
+        {% endif %}
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if recent_analyses %}
+        <div class="table-container" style="border: none; border-radius: 0;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date &amp; Time (UTC)</th>
+                        <th>Radiograph</th>
+                        {% if current_user.is_clinic_owner %}
+                        <th>Practitioner</th>
+                        {% endif %}
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in recent_analyses %}
+                    <tr>
+                        <td style="color: var(--muted); font-family: var(--font-mono); font-size: 0.82rem;">
+                            {{ a.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </td>
+                        <td style="font-weight: 600; color: var(--text);">
+                            {{ a.original_filename }}
+                        </td>
+                        {% if current_user.is_clinic_owner %}
+                        <td style="font-size: 0.85rem; color: var(--text-secondary);">
+                            {{ a.user.name if a.user else 'Unknown' }}
+                        </td>
+                        {% endif %}
+                        <td>
+                            <span class="badge {% if a.status == 'COMPLETED' %}badge-success{% elif a.status == 'FAILED' %}badge-danger{% else %}badge-warning{% endif %}">
+                                {{ a.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('analysis.detail', analysis_id=a.id) }}" class="btn btn-outline btn-sm">
+                                View Results &rarr;
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="padding: 3rem 1.5rem; text-align: center;">
+            <div style="font-size: 2.5rem; color: var(--border); margin-bottom: 0.5rem;">📁</div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.25rem;">
+                No analyses yet
+            </h3>
+            <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1.25rem;">
+                {% if current_user.is_clinic_owner %}
+                    Authorized doctors in your clinic will populate this dashboard when they submit panoramic dental X-rays.
+                {% else %}
+                    Upload your first panoramic dental radiograph to run automated Mandibular Canal (IAN) segmentation.
+                {% endif %}
+            </p>
+            {% if not current_user.is_clinic_owner %}
+            <a href="{{ url_for('analysis.new') }}" class="btn btn-primary">
+                + Upload Panoramic Radiograph
+            </a>
+            {% else %}
+            <a href="{{ url_for('clinic.new_doctor') }}" class="btn btn-primary">
+                + Provision First Doctor
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

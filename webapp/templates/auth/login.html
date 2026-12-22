@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - Dental AI Platform{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="brand-icon" style="margin: 0 auto 0.75rem;">IAN</div>
+            <h1 class="auth-title">Clinical Sign In</h1>
+            <p class="auth-subtitle">Access your private dental nerve mapping analyses</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.email.label(class="form-label") }}
+                {{ form.email(class="form-control", placeholder="clinician@clinic.org", autocomplete="email", required=true) }}
+                {% if form.email.errors %}
+                    <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                        {{ form.email.errors[0] }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                {{ form.password.label(class="form-label") }}
+                {{ form.password(class="form-control", placeholder="••••••••", autocomplete="current-password", required=true) }}
+                {% if form.password.errors %}
+                    <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                        {{ form.password.errors[0] }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <div class="form-check">
+                    {{ form.remember_me() }}
+                    {{ form.remember_me.label(style="font-size: 0.85rem; color: var(--muted); cursor: pointer;") }}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top: 0.5rem;">
+                Sign In
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light); font-size: 0.88rem; color: var(--muted);">
+            Need a clinician account? 
+            <a href="{{ url_for('auth.signup') }}" style="font-weight: 600; color: var(--accent-dark);">Register here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

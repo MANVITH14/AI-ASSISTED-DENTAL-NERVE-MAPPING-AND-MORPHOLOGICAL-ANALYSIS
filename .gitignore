@@ -1,0 +1,50 @@
+venv/
+.venv/
+venv_stale/
+__pycache__/
+*.pyc
+output/
+runs/
+logs/
+checkpoints/
+.env
+.vscode/
+.idea/
+
+webapp/uploads/
+data/
+data.zip
+dental_nerve_mapping/data/
+
+*_backup.py
+*_before_*.py
+*_sprint*.py
+models/*_old.pt
+models/*_before_*.pt
+yolov8s-seg.pt
+project_structure.txt
+project_tree_before.txt
+quadrant_visualization.png
+
+# ICETCS 2027 paper & audit artifacts (not needed for app deployment)
+AI_Nerve_Mapping_ICETCS2027_DoubleBlind.pdf
+ICETCS2027_Paper684_Revised_DoubleBlind.docx
+REVISION_AUDIT_REPORT.md
+audit_and_recompute.py
+build_revised_paper.py
+generate_clean_figures.py
+
+# Scratch and local temporary scripts (SEC-04)
+scratch/
+
+# Databases and database backups
+instance/*.db
+instance/*backup*
+*.db
+*.sqlite
+*.sqlite3
+*.db_backup
+
+# Pytest cache
+.pytest_cache/
+.coverage

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-Assisted Dental Nerve Mapping and Morphological Analysis - Clinical Decision Support Platform">
+    <title>{% block title %}AI-Assisted Dental Nerve Mapping{% endblock %} - Dental AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- Top Clinical Navigation -->
+    <header class="app-header">
+        <div class="navbar">
+            <a href="{{ url_for('main.dashboard') if current_user.is_authenticated else url_for('auth.login') }}" class="nav-brand">
+                <div class="brand-icon">IAN</div>
+                <div class="brand-text">
+                    <span class="brand-title">Dental Nerve AI</span>
+                    <span class="brand-subtitle">Mandibular Canal &amp; Tooth Assessment</span>
+                </div>
+            </a>
+
+            {% if current_user.is_authenticated %}
+            <nav>
+                <ul class="nav-menu">
+                    <li>
+                        <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                            Dashboard
+                        </a>
+                    </li>
+                    {% if current_user.is_clinic_owner %}
+                    <li>
+                        <a href="{{ url_for('clinic.doctors') }}" class="nav-link {% if request.endpoint in ['clinic.doctors', 'clinic.new_doctor'] %}active{% endif %}">
+                            Doctors
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('clinic.audit_trail') }}" class="nav-link {% if request.endpoint == 'clinic.audit_trail' %}active{% endif %}">
+                            Audit Trail
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.history') }}" class="nav-link {% if request.endpoint == 'main.history' %}active{% endif %}">
+                            Clinic History
+                        </a>
+                    </li>
+                    {% else %}
+                    <li>
+                        <a href="{{ url_for('analysis.new') }}" class="nav-link {% if request.endpoint == 'analysis.new' %}active{% endif %}">
+                            New Analysis
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('main.history') }}" class="nav-link {% if request.endpoint == 'main.history' %}active{% endif %}">
+                            My History
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li>
+                        <a href="{{ url_for('main.profile') }}" class="nav-link {% if request.endpoint == 'main.profile' %}active{% endif %}">
+                            Profile
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="nav-user">
+                <span class="user-badge" title="Role: {{ current_user.role }}">
+                    <span class="user-avatar-dot" style="background: {% if current_user.is_clinic_owner %}#8B5CF6{% else %}var(--accent){% endif %};"></span>
+                    {{ current_user.name }}
+                    <span style="font-size: 0.72rem; opacity: 0.8; margin-left: 0.25rem;">
+                        ({% if current_user.is_clinic_owner %}Owner{% else %}Doctor{% endif %})
+                    </span>
+                </span>
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">
+                    Sign Out
+                </a>
+            </div>
+            {% else %}
+            <div class="nav-user">
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Sign In</a>
+                <a href="{{ url_for('auth.register_clinic') }}" class="btn btn-primary btn-sm">Register Clinic</a>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Main Viewport -->
+    <main class="main-content">
+        <!-- Flash Alerts -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="alerts-container">
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category if category in ['success', 'warning', 'danger', 'info'] else 'info' }}" role="alert">
+                    <span style="font-weight: 700;">
+                        {% if category == 'success' %}✓{% elif category == 'danger' %}✗{% elif category == 'warning' %}⚠{% else %}ℹ{% endif %}
+                    </span>
+                    <div>{{ message }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Image Inspection Modal -->
+    <div id="image-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-container">
+            <button id="modal-close" class="modal-close" aria-label="Close image preview">&times;</button>
+            <img id="modal-img" class="modal-img" src="" alt="Enlarged clinical visualization">
+            <div id="modal-caption" class="modal-caption"></div>
+        </div>
+    </div>
+
+    <!-- Clinical Footer -->
+    <footer class="app-footer">
+        <div class="footer-container">
+            <div>
+                <strong>AI-Assisted Dental Nerve Mapping and Morphological Analysis</strong> &bull; Clinical Decision Support System
+            </div>
+            <div class="footer-disclaimer">
+                AI-assisted analysis is intended to support professional review and does not replace clinical judgment. Clinical decisions should be made exclusively by qualified dental professionals.
+            </div>
+            <div style="font-size: 0.75rem; color: var(--muted-light); margin-top: 0.25rem;">
+                Production Baseline Model: YOLOv8s-seg &bull; Conf: 0.25 &bull; Isolated HIPAA/GDPR Architecture
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

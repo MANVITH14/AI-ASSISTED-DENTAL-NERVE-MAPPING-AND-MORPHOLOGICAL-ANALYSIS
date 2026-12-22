@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Management - {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;">
+        <div>
+            <h1 class="page-title">Doctor Management</h1>
+            <p class="page-subtitle">{{ clinic.name }} &bull; Medical Practitioner Roster</p>
+        </div>
+        <div>
+            <a href="{{ url_for('clinic.new_doctor') }}" class="btn btn-primary">
+                + Provision New Doctor
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Card -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-body" style="padding: 1.25rem 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div>
+            <span style="font-size: 0.82rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">
+                Clinic Organization
+            </span>
+            <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin: 0.15rem 0;">
+                {{ clinic.name }}
+            </h2>
+            <span style="font-size: 0.88rem; color: var(--text-secondary);">
+                {{ clinic.email }} {% if clinic.phone %}&bull; {{ clinic.phone }}{% endif %}
+            </span>
+        </div>
+        <div style="display: flex; gap: 1.5rem;">
+            <div style="text-align: right;">
+                <span style="font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase;">Total Doctors</span>
+                <div style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">{{ doctors|length }}</div>
+            </div>
+            <div style="text-align: right;">
+                <span style="font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase;">Active Practitioners</span>
+                <div style="font-size: 1.5rem; font-weight: 800; color: var(--success);">
+                    {{ doctors | selectattr('is_active') | list | length }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Doctors Table -->
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 class="card-title" style="margin-bottom: 0;">Authorized Clinical Staff</h2>
+            <span style="font-size: 0.8rem; color: var(--muted); font-weight: 600;">Managed within your clinic tenant</span>
+        </div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if doctors %}
+        <div class="table-container" style="border: none; border-radius: 0;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Practitioner Name</th>
+                        <th>Login Email</th>
+                        <th>Specialty / License</th>
+                        <th>Account Status</th>
+                        <th>Created</th>
+                        <th>Last Login</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in doctors %}
+                    <tr>
+                        <td style="font-weight: 700; color: var(--text);">
+                            {{ doc.name }}
+                        </td>
+                        <td style="color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.85rem;">
+                            {{ doc.email }}
+                        </td>
+                        <td style="font-size: 0.88rem;">
+                            <div>{{ doc.specialty or 'General Dental Practice' }}</div>
+                            {% if doc.license_number %}
+                            <div style="font-size: 0.78rem; color: var(--muted); font-family: var(--font-mono);">
+                                Lic: {{ doc.license_number }}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.is_active %}
+                            <span class="badge badge-success">Active</span>
+                            {% else %}
+                            <span class="badge badge-danger">Deactivated</span>
+                            {% endif %}
+                        </td>
+                        <td style="color: var(--muted); font-size: 0.82rem;">
+                            {{ doc.created_at.strftime('%Y-%m-%d') }}
+                        </td>
+                        <td style="color: var(--muted); font-size: 0.82rem;">
+                            {% if doc.last_login_at %}
+                                {{ doc.last_login_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% else %}
+                                <span style="color: var(--border);">Never</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <form method="POST" action="{{ url_for('clinic.toggle_doctor', doctor_id=doc.id) }}" style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                {% if doc.is_active %}
+                                <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger); border-color: var(--danger);" onclick="return confirm('Are you sure you want to deactivate {{ doc.name }}? They will not be able to log in, but their historical scans will remain preserved.');">
+                                    Deactivate
+                                </button>
+                                {% else %}
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    Reactivate
+                                </button>
+                                {% endif %}
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="padding: 3.5rem 1.5rem; text-align: center;">
+            <div style="font-size: 2.5rem; color: var(--border); margin-bottom: 0.5rem;">👨‍⚕️</div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.25rem;">
+                No doctors provisioned yet
+            </h3>
+            <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1.25rem;">
+                Add medical practitioners to your clinic organization to authorize them for AI radiograph analysis.
+            </p>
+            <a href="{{ url_for('clinic.new_doctor') }}" class="btn btn-primary">
+                + Provision First Doctor
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

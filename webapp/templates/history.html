@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}{% if current_user.is_clinic_owner %}Clinic History - {{ current_user.clinic.name }}{% else %}My Analysis History{% endif %} - Dental AI{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;">
+        <div>
+            <h1 class="page-title">
+                {% if current_user.is_clinic_owner %}
+                    Clinic Analysis History
+                {% else %}
+                    My Analysis History
+                {% endif %}
+            </h1>
+            <p class="page-subtitle">
+                {% if current_user.is_clinic_owner %}
+                    Archived panoramic radiograph analyses across <strong>{{ current_user.clinic.name }}</strong>
+                {% else %}
+                    Historical log of all panoramic radiograph analyses conducted under your clinician account.
+                {% endif %}
+            </p>
+        </div>
+        <div>
+            {% if not current_user.is_clinic_owner %}
+            <a href="{{ url_for('analysis.new') }}" class="btn btn-primary">
+                + New Analysis
+            </a>
+            {% else %}
+            <a href="{{ url_for('clinic.doctors') }}" class="btn btn-outline">
+                Doctor Roster
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Advanced Search & Filter Bar -->
+<div class="card" style="margin-bottom: 1.5rem; background: #F8FAFC; border: 1px solid var(--border-light);">
+    <div class="card-body" style="padding: 1.25rem 1.5rem;">
+        <form method="GET" action="{{ url_for('main.history') }}" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+            
+            <!-- Search Keyword -->
+            <div style="flex: 1 1 200px;">
+                <label style="font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 0.35rem; display: block;">
+                    Search Scans
+                </label>
+                <input type="text" name="q" value="{{ search_q }}" placeholder="Filename or Analysis ID..." class="form-control" style="font-size: 0.88rem;">
+            </div>
+
+            <!-- Status Filter -->
+            <div style="flex: 0 1 160px;">
+                <label style="font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 0.35rem; display: block;">
+                    Status
+                </label>
+                <select name="status" class="form-control" style="font-size: 0.88rem;">
+                    <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Statuses</option>
+                    <option value="COMPLETED" {% if status_filter == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                    <option value="PROCESSING" {% if status_filter == 'PROCESSING' %}selected{% endif %}>Processing</option>
+                    <option value="FAILED" {% if status_filter == 'FAILED' %}selected{% endif %}>Failed</option>
+                </select>
+            </div>
+
+            <!-- Doctor Filter (Owner only) -->
+            {% if current_user.is_clinic_owner %}
+            <div style="flex: 0 1 200px;">
+                <label style="font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 0.35rem; display: block;">
+                    Practitioner
+                </label>
+                <select name="doctor_id" class="form-control" style="font-size: 0.88rem;">
+                    <option value="">All Doctors</option>
+                    {% for doc in clinic_doctors %}
+                    <option value="{{ doc.id }}" {% if doctor_filter == doc.id %}selected{% endif %}>
+                        {{ doc.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <!-- Start Date -->
+            <div style="flex: 0 1 140px;">
+                <label style="font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 0.35rem; display: block;">
+                    Start Date
+                </label>
+                <input type="date" name="start_date" value="{{ start_date }}" class="form-control" style="font-size: 0.88rem;">
+            </div>
+
+            <!-- End Date -->
+            <div style="flex: 0 1 140px;">
+                <label style="font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 0.35rem; display: block;">
+                    End Date
+                </label>
+                <input type="date" name="end_date" value="{{ end_date }}" class="form-control" style="font-size: 0.88rem;">
+            </div>
+
+            <!-- Buttons -->
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="submit" class="btn btn-primary btn-sm" style="height: 38px;">
+                    Apply Filters
+                </button>
+                <a href="{{ url_for('main.history') }}" class="btn btn-outline btn-sm" style="height: 38px; display: inline-flex; align-items: center;">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- History Table Card -->
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 class="card-title" style="margin-bottom: 0;">
+                {% if current_user.is_clinic_owner %}Clinic Record Archives{% else %}Archived Clinical Scans{% endif %}
+            </h2>
+        </div>
+        <span style="font-size: 0.82rem; color: var(--muted);">
+            Total: <strong>{{ pagination.total }}</strong> records found
+        </span>
+    </div>
+
+    <div class="card-body" style="padding: 0;">
+        {% if analyses %}
+        <div class="table-container" style="border: none; border-radius: 0;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="min-width: 140px;">Date &amp; Time (UTC)</th>
+                        <th>Original File Name</th>
+                        {% if current_user.is_clinic_owner %}
+                        <th>Doctor</th>
+                        {% endif %}
+                        <th>Status</th>
+                        <th>Mandibular Canal</th>
+                        <th>Tooth Structure</th>
+                        <th>Tooth–Canal Distance</th>
+                        <th style="text-align: right; min-width: 200px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in analyses %}
+                    {% set r = a.result %}
+                    <tr>
+                        <td style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted);">
+                            {{ a.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </td>
+                        <td style="font-weight: 600; color: var(--text);">
+                            {{ a.original_filename }}
+                            <div style="font-size: 0.72rem; color: var(--muted); font-family: var(--font-mono);">
+                                ID: {{ a.id[:8] }}...
+                            </div>
+                        </td>
+                        {% if current_user.is_clinic_owner %}
+                        <td style="font-size: 0.85rem;">
+                            <div style="font-weight: 600; color: var(--primary);">
+                                {{ a.user.name if a.user else 'Unknown' }}
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--muted);">
+                                {{ a.user.email if a.user else '' }}
+                            </div>
+                        </td>
+                        {% endif %}
+                        <td>
+                            <span class="badge {% if a.status == 'COMPLETED' %}badge-success{% elif a.status == 'FAILED' %}badge-danger{% elif a.status == 'PROCESSING' %}badge-info{% else %}badge-warning{% endif %}">
+                                {{ a.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if a.status == 'COMPLETED' and r %}
+                                <span style="font-weight: 600; color: {% if r.canal_detected %}var(--success){% else %}var(--danger){% endif %};">
+                                    {{ 'Detected' if r.canal_detected else 'Not detected' }}
+                                </span>
+                            {% elif a.status == 'FAILED' %}
+                                <span style="color: var(--muted);">&mdash;</span>
+                            {% else %}
+                                <span style="color: var(--muted);">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if a.status == 'COMPLETED' and r %}
+                                <span style="font-weight: 600; color: {% if r.tooth_detected %}var(--primary){% else %}var(--muted){% endif %};">
+                                    {{ 'Detected' if r.tooth_detected else 'Not detected' }}
+                                </span>
+                            {% elif a.status == 'FAILED' %}
+                                <span style="color: var(--muted);">&mdash;</span>
+                            {% else %}
+                                <span style="color: var(--muted);">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if a.status == 'COMPLETED' and r and r.measurement_available and r.distance_pixels is not none %}
+                                <strong style="color: var(--accent-dark);">{{ "%.2f"|format(r.distance_pixels) }} px</strong>
+                            {% elif a.status == 'COMPLETED' %}
+                                <span style="color: var(--muted); font-style: italic;">Unavailable</span>
+                            {% elif a.status == 'FAILED' %}
+                                <span style="color: var(--muted);">&mdash;</span>
+                            {% else %}
+                                <span style="color: var(--muted);">Processing</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <div style="display: inline-flex; gap: 0.35rem; align-items: center;">
+                                <a href="{{ url_for('analysis.detail', analysis_id=a.id) }}" 
+                                   class="btn btn-outline btn-sm"
+                                   title="View analysis details and clinical overlay">
+                                    View
+                                </a>
+
+                                {% if a.status == 'COMPLETED' %}
+                                <a href="{{ url_for('analysis.download', analysis_id=a.id, format='pdf') }}" 
+                                   class="btn btn-secondary btn-sm" 
+                                   title="Download PDF clinical report">
+                                    PDF
+                                </a>
+                                <a href="{{ url_for('analysis.download', analysis_id=a.id, format='json') }}" 
+                                   class="btn btn-secondary btn-sm" 
+                                   title="Download JSON structured results">
+                                    JSON
+                                </a>
+                                <a href="{{ url_for('analysis.download', analysis_id=a.id, format='csv') }}" 
+                                   class="btn btn-secondary btn-sm" 
+                                   title="Download CSV table">
+                                    CSV
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Safe Server-Side Pagination Bar -->
+        {% if pagination.pages > 1 %}
+        <div style="padding: 1rem 1.5rem; background-color: #FAFAFC; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div style="font-size: 0.85rem; color: var(--muted);">
+                Page <strong>{{ pagination.page }}</strong> of <strong>{{ pagination.pages }}</strong>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                {% if pagination.has_prev %}
+                <a href="{{ url_for('main.history', page=pagination.prev_num, status=status_filter, doctor_id=doctor_filter, start_date=start_date, end_date=end_date, q=search_q) }}" 
+                   class="btn btn-outline btn-sm">
+                    &larr; Previous
+                </a>
+                {% else %}
+                <button class="btn btn-outline btn-sm" disabled style="opacity: 0.5; cursor: not-allowed;">
+                    &larr; Previous
+                </button>
+                {% endif %}
+
+                {% if pagination.has_next %}
+                <a href="{{ url_for('main.history', page=pagination.next_num, status=status_filter, doctor_id=doctor_filter, start_date=start_date, end_date=end_date, q=search_q) }}" 
+                   class="btn btn-outline btn-sm">
+                    Next &rarr;
+                </a>
+                {% else %}
+                <button class="btn btn-outline btn-sm" disabled style="opacity: 0.5; cursor: not-allowed;">
+                    Next &rarr;
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <!-- Empty State -->
+        <div style="padding: 4rem 1.5rem; text-align: center;">
+            <div style="font-size: 3rem; color: var(--border); margin-bottom: 0.75rem;">📂</div>
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem;">
+                No analyses yet
+            </h3>
+            <p style="font-size: 0.9rem; color: var(--muted); max-width: 480px; margin: 0 auto 1.5rem; line-height: 1.5;">
+                {% if current_user.is_clinic_owner %}
+                    No radiograph analyses matched the selected filter criteria for {{ current_user.clinic.name }}.
+                {% else %}
+                    Upload a panoramic X-ray to start your first AI-assisted analysis. Results and distance metrics will be cataloged here.
+                {% endif %}
+            </p>
+            {% if not current_user.is_clinic_owner %}
+            <a href="{{ url_for('analysis.new') }}" class="btn btn-primary btn-lg">
+                + New Analysis
+            </a>
+            {% else %}
+            <a href="{{ url_for('main.history') }}" class="btn btn-outline">
+                Clear Filters
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

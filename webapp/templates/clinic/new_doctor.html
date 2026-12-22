@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Provision Doctor Account - {{ current_user.clinic.name }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 620px; margin: 0 auto;">
+    <div style="margin-bottom: 1.5rem;">
+        <a href="{{ url_for('clinic.doctors') }}" style="color: var(--accent-dark); font-weight: 600; text-decoration: none; font-size: 0.9rem;">
+            &larr; Back to Doctor Roster
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h1 class="card-title" style="font-size: 1.25rem;">Provision New Doctor Account</h1>
+            <p style="color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0 0;">
+                Authorize a medical practitioner to perform AI nerve mapping for <strong>{{ current_user.clinic.name }}</strong>
+            </p>
+        </div>
+
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('clinic.new_doctor') }}">
+                {{ form.hidden_tag() }}
+
+                <div class="form-group">
+                    {{ form.name.label(class="form-label") }}
+                    {{ form.name(class="form-control", placeholder="Dr. Robert Chen", required=true) }}
+                    {% if form.name.errors %}
+                        <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                            {{ form.name.errors[0] }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    {{ form.email.label(class="form-label") }}
+                    {{ form.email(class="form-control", placeholder="robert.chen@clinic.org", required=true) }}
+                    {% if form.email.errors %}
+                        <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                            {{ form.email.errors[0] }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        {{ form.specialty.label(class="form-label") }}
+                        {{ form.specialty(class="form-control", placeholder="Oral & Maxillofacial Surgeon") }}
+                    </div>
+                    <div class="form-group">
+                        {{ form.license_number.label(class="form-label") }}
+                        {{ form.license_number(class="form-control", placeholder="MED-LIC-2026-01") }}
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        {{ form.password.label(class="form-label") }}
+                        {{ form.password(class="form-control", placeholder="Min 8 characters", required=true) }}
+                        {% if form.password.errors %}
+                            <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                                {{ form.password.errors[0] }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {{ form.password_confirm.label(class="form-label") }}
+                        {{ form.password_confirm(class="form-control", placeholder="Re-enter password", required=true) }}
+                        {% if form.password_confirm.errors %}
+                            <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                                {{ form.password_confirm.errors[0] }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div style="background: #F8FAFC; border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-bottom: 1.5rem; font-size: 0.82rem; color: var(--text-secondary);">
+                    <strong>Security Policy:</strong> The doctor will belong strictly to your clinic organization (<code>{{ current_user.clinic.name }}</code>). All scans they perform will be associated with your clinic records.
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 1rem;">
+                    <a href="{{ url_for('clinic.doctors') }}" class="btn btn-outline">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        Provision Doctor Account
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}User Profile{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h1 class="page-title">User Account &amp; Credentials</h1>
+    <p class="page-subtitle">Authenticated clinician account details and session settings.</p>
+</div>
+
+<div class="card" style="max-width: 680px;">
+    <div class="card-header">
+        <h2 class="card-title">Account Profile</h2>
+        <span class="badge badge-success">Active Clinician</span>
+    </div>
+    <div class="card-body">
+        <div class="table-container" style="border: none;">
+            <table class="table">
+                <tbody>
+                    <tr>
+                        <td style="font-weight: 600; width: 35%; color: var(--muted);">Clinician Name</td>
+                        <td style="font-weight: 700; color: var(--text);">{{ current_user.name }}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: var(--muted);">Email Address</td>
+                        <td style="font-family: var(--font-mono); font-size: 0.9rem;">{{ current_user.email }}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: var(--muted);">Account ID</td>
+                        <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted);">{{ current_user.id }}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: var(--muted);">Member Since</td>
+                        <td>{{ current_user.created_at.strftime('%B %d, %Y') }}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; color: var(--muted);">Total Analyses Run</td>
+                        <td><strong>{{ total_analyses }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>Session protected with PBKDF2-SHA256 and HttpOnly cookies.</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">Sign Out</a>
+    </div>
+</div>
+{% endblock %}

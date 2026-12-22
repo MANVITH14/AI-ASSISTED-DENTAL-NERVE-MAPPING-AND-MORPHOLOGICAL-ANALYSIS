@@ -1,0 +1,103 @@
+model:
+  image_size: [512, 512]
+
+  num_landmarks: 4
+
+  landmark_names:
+    - "quadrant_0"
+    - "quadrant_1"
+    - "quadrant_2"
+    - "quadrant_3"
+
+  hrnet_config:
+    width: 18
+    num_modules: 1
+    stage_channels: [18, 36, 72, 144]
+    stage_blocks: [4, 4, 4, 4]
+    fuse_method: "sum"
+
+  dropout_rate: 0.1
+
+nerve_tracer:
+  in_channels: 3
+  out_channels: 2
+  encoder_channels: [64, 128, 256, 512]
+  decoder_channels: [512, 256, 128, 64]
+  use_attention_gates: true
+  deep_supervision: true
+  deep_supervision_weights: [0.1, 0.2, 0.3, 0.4]
+
+training:
+  batch_size: 4
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  num_epochs: 150
+  lr_scheduler: "cosine"
+  warmup_epochs: 5
+  early_stopping_patience: 20
+  checkpoint_dir: "checkpoints"
+  log_dir: "logs"
+  num_workers: 0
+  seed: 42
+  mixed_precision: true
+  gradient_checkpointing: true
+  gradient_accumulation_steps: 4
+  max_grad_norm: 1.0
+  save_top_k: 3
+
+landmark_detection:
+  heatmap_sigma: 3.0
+  heatmap_weight: 1.0
+  coord_weight: 0.1
+  confidence_weight: 0.05
+  nms_kernel_size: 3
+  confidence_threshold: 0.02
+  oks_sigma: 0.1
+
+nerve_tracing:
+  segmentation_weight: 1.0
+  centerline_weight: 2.0
+  skeletonize: true
+  min_branch_length: 10
+  smooth_path: true
+  smoothing_sigma: 2.0
+  roi_margin: 30
+
+morphological_analysis:
+  pixel_spacing_mm: 0.1
+  curvature_window: 5
+  tortuosity_method: "arc_chord"
+  bin_count: 20
+  fractal_dim_samples: 100
+  symmetry_tolerance: 0.15
+
+data:
+  image_mean: [0.5]
+  image_std: [0.5]
+  augmentation: true
+  rotation_range: 15
+  scale_range: 0.15
+  brightness_range: 0.2
+  contrast_range: 0.2
+  elastic_transform: true
+  clahe_clip_limit: 3.0
+  dataset_format: "auto"
+
+pseudo_labeling:
+  enabled: true
+  confidence_threshold: 0.7
+  num_augmentations: 3
+  ensemble_method: "average"
+  min_landmark_distance: 5
+
+paths:
+  raw_data_dir: "data/raw"
+  processed_data_dir: "data/processed"
+  train_annotations: "data/annotations/train.json"
+  val_annotations: "data/annotations/val.json"
+  test_annotations: "data/annotations/test.json"
+  output_dir: "output"
+  model_save_dir: "checkpoints"
+  pseudolabel_dir: "data/pseudo_labels"
+  google_drive_mount: "/content/drive"
+  colab_cache_dir: "/tmp/dental_cache"

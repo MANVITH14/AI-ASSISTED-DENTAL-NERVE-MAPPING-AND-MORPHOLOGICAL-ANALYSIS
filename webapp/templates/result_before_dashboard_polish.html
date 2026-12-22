@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Assisted Dental Nerve Mapping and Morphological Analysis</title>
+<style>
+    :root {
+        --blue: #1565C0;
+        --blue-dark: #0d47a1;
+        --blue-light: #e3f2fd;
+        --green: #2e7d32;
+        --green-light: #e8f5e9;
+        --orange: #ef6c00;
+        --orange-light: #fff3e0;
+        --red: #c62828;
+        --red-light: #ffebee;
+        --text: #1a2733;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --bg: #f0f4f8;
+        --white: #ffffff;
+        --shadow: 0 6px 20px rgba(21, 101, 192, 0.08);
+        --shadow-hover: 0 12px 30px rgba(21, 101, 192, 0.16);
+        --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, Helvetica, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        padding: 24px;
+    }
+
+    .container {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+
+    /* ---------- TOP SECTION ---------- */
+    .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+        color: var(--white);
+        border-radius: var(--radius);
+        padding: 28px 32px;
+        box-shadow: var(--shadow);
+        margin-bottom: 24px;
+    }
+
+    .topbar h1 {
+        font-size: clamp(1.4rem, 2.5vw, 2rem);
+        font-weight: 700;
+        letter-spacing: 0.3px;
+    }
+
+    .topbar .subtitle {
+        margin-top: 4px;
+        font-size: 0.95rem;
+        opacity: 0.9;
+    }
+
+    .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.15);
+        color: var(--white);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .badge .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--white);
+    }
+
+    .badge.success { background: rgba(46, 125, 50, 0.9); border-color: transparent; }
+    .badge.failed { background: rgba(198, 40, 40, 0.9); border-color: transparent; }
+
+    /* ---------- STATUS CARDS ---------- */
+    .status-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .status-card {
+        background: var(--white);
+        border-radius: var(--radius);
+        padding: 22px;
+        box-shadow: var(--shadow);
+        border-left: 5px solid var(--blue);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .status-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-hover);
+    }
+
+    .status-card.green { border-left-color: var(--green); }
+    .status-card.orange { border-left-color: var(--orange); }
+
+    .status-card .label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--muted);
+        font-weight: 600;
+    }
+
+    .status-card .value {
+        font-size: 1.7rem;
+        font-weight: 700;
+        margin-top: 6px;
+    }
+
+    .status-card .value.green { color: var(--green); }
+    .status-card .value.orange { color: var(--orange); }
+    .status-card .value.blue { color: var(--blue); }
+
+    .pill {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 3px 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .pill.green { background: var(--green-light); color: var(--green); }
+    .pill.orange { background: var(--orange-light); color: var(--orange); }
+    .pill.blue { background: var(--blue-light); color: var(--blue); }
+    .pill.red { background: var(--red-light); color: var(--red); }
+
+    /* ---------- SECTION HEADINGS ---------- */
+    .section-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--blue-dark);
+        margin: 12px 0 16px;
+        padding-left: 12px;
+        border-left: 4px solid var(--blue);
+    }
+
+    /* ---------- IMAGE GALLERY ---------- */
+    .gallery {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .img-card {
+        background: var(--white);
+        border-radius: var(--radius);
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .img-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-hover);
+    }
+
+    .img-card .img-head {
+        padding: 14px 18px;
+        font-weight: 600;
+        color: var(--blue-dark);
+        background: var(--blue-light);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .img-card img {
+        width: 100%;
+        display: block;
+        min-height: 200px;
+        object-fit: contain;
+        background: #fafcff;
+    }
+
+    .img-card .img-placeholder {
+        padding: 60px 20px;
+        text-align: center;
+        color: var(--muted);
+        background: #fafcff;
+        font-size: 0.95rem;
+    }
+
+    /* ---------- TABLES ---------- */
+    .card {
+        background: var(--white);
+        border-radius: var(--radius);
+        padding: 24px;
+        box-shadow: var(--shadow);
+        margin-bottom: 28px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+
+    th, td {
+        padding: 12px 14px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+    }
+
+    th {
+        background: var(--blue-light);
+        color: var(--blue-dark);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+    }
+
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover { background: var(--blue-light); }
+
+    /* ---------- CLINICAL MEASUREMENTS ---------- */
+    .measure-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .measure-box {
+        background: var(--white);
+        border-radius: var(--radius);
+        padding: 24px;
+        box-shadow: var(--shadow);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .measure-box:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+
+    .distance-value {
+        font-size: 2.6rem;
+        font-weight: 800;
+        color: var(--blue);
+        margin: 8px 0 4px;
+    }
+
+    .distance-unit { color: var(--muted); font-size: 0.95rem; }
+
+    .warning {
+        background: var(--orange-light);
+        border: 1px solid rgba(239, 108, 0, 0.3);
+        border-left: 5px solid var(--orange);
+        color: #7a4a00;
+        border-radius: 12px;
+        padding: 18px 22px;
+        font-weight: 500;
+    }
+
+    .warning .warn-title { font-weight: 700; color: var(--orange); margin-bottom: 4px; }
+
+    /* ---------- CLINICAL SUMMARY ---------- */
+    .summary {
+        background: var(--white);
+        border-radius: var(--radius);
+        padding: 24px 28px;
+        box-shadow: var(--shadow);
+        margin-bottom: 28px;
+    }
+
+    .summary ul { list-style: none; }
+
+    .summary li {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .summary li:last-child { border-bottom: none; }
+
+    .summary .tick { color: var(--green); font-weight: 700; }
+    .summary .cross { color: var(--orange); font-weight: 700; }
+
+    /* ---------- FOOTER ---------- */
+    .footer {
+        text-align: center;
+        padding: 22px;
+        color: var(--muted);
+        font-size: 0.9rem;
+        background: var(--white);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+    }
+
+    .footer .brand { font-weight: 700; color: var(--blue); }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 768px) {
+        .gallery { grid-template-columns: 1fr; }
+        .measure-grid { grid-template-columns: 1fr; }
+        .topbar { flex-direction: column; align-items: flex-start; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+
+    <!-- ================= TOP SECTION ================= -->
+    <div class="topbar">
+        <div>
+            <h1>AI-Assisted Dental Nerve Mapping and Morphological Analysis</h1>
+            <div class="subtitle">Mandibular Canal Analysis &amp; Impacted Tooth Risk Assessment</div>
+        </div>
+        <div class="badges">
+            <span class="badge">
+                <span class="dot"></span>
+                Pipeline
+            </span>
+            {% if result.success %}
+            <span class="badge success">&#10003; Success</span>
+            {% else %}
+            <span class="badge failed">&#10007; Failed</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ================= SECOND SECTION : STATUS CARDS ================= -->
+    <div class="status-grid">
+
+        <div class="status-card">
+            <div class="label">Canal Detection</div>
+            {% if result.success %}
+            <div class="value green">Detected</div>
+            <span class="pill green">Success</span>
+            {% else %}
+            <div class="value orange">Not Detected</div>
+            <span class="pill orange">Failed</span>
+            {% endif %}
+        </div>
+
+        <div class="status-card">
+            <div class="label">Morphology</div>
+            {% if result.morphology %}
+            <div class="value green">Completed</div>
+            <span class="pill green">Available</span>
+            {% else %}
+            <div class="value orange">Unavailable</div>
+            <span class="pill orange">Skipped</span>
+            {% endif %}
+        </div>
+
+        <div class="status-card">
+            <div class="label">Distance</div>
+            {% if result.measurement_available %}
+            <div class="value green">Measured</div>
+            <span class="pill green">Available</span>
+            {% else %}
+            <div class="value orange">Unavailable</div>
+            <span class="pill orange">No Tooth</span>
+            {% endif %}
+        </div>
+
+        <div class="status-card">
+            <div class="label">Detection Count</div>
+            <div class="value blue">{{ result.detection_summary.values()|sum }}</div>
+            <span class="pill blue">Total Objects</span>
+        </div>
+
+    </div>
+
+    <!-- ================= THIRD SECTION : IMAGE GALLERY ================= -->
+    <div class="section-title">Image Gallery</div>
+    <div class="gallery">
+
+        <div class="img-card">
+            <div class="img-head">Original X-ray</div>
+            <img src="/uploads/{{ uploaded_image }}" alt="Original X-ray">
+        </div>
+
+        <div class="img-card">
+            <div class="img-head">Canal Mask</div>
+            <img src="/results/canal_mask.png" alt="Canal Mask">
+        </div>
+
+        <div class="img-card">
+            <div class="img-head">Centerline</div>
+            <img src="/results/centerline.png" alt="Centerline">
+        </div>
+
+        <div class="img-card">
+            <div class="img-head">Tooth Mask</div>
+            <img src="/results/tooth_mask.png" alt="Tooth Mask">
+        </div>
+
+        <div class="img-card">
+            <div class="img-head">Distance Visualization</div>
+            {% if result.measurement_available %}
+            <img src="/results/distance.png" alt="Distance Visualization">
+            {% else %}
+            <div class="img-placeholder">Distance visualization unavailable</div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- ================= FOURTH SECTION : DETECTION SUMMARY ================= -->
+    <div class="section-title">Detection Summary</div>
+    <div class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th>Detected Object</th>
+                    <th>Count</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for name, count in result.detection_summary.items() %}
+                {% if count > 0 %}
+                <tr>
+                    <td>{{ name }}</td>
+                    <td>{{ count }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+                {% set total = result.detection_summary.values()|sum %}
+                <tr>
+                    <td><strong>Total Detected</strong></td>
+                    <td><strong>{{ total }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ================= FIFTH SECTION : CLINICAL MEASUREMENTS ================= -->
+    <div class="section-title">Clinical Measurements</div>
+    <div class="measure-grid">
+
+        <div class="measure-box">
+            {% if result.measurement_available %}
+            <div class="label" style="color:var(--muted);font-weight:600;text-transform:uppercase;font-size:0.8rem;letter-spacing:0.6px;">Minimum Distance (Impacted Tooth to Canal)</div>
+            <div class="distance-value">{{ "%.2f"|format(result.distance["distance_pixels"]) }}</div>
+            <div class="distance-unit">pixels</div>
+            {% else %}
+            <div class="warning">
+                <div class="warn-title">Distance measurement unavailable</div>
+                <div>Distance measurement unavailable because no suitable tooth structure was detected.</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="measure-box">
+            <div class="label" style="color:var(--muted);font-weight:600;text-transform:uppercase;font-size:0.8rem;letter-spacing:0.6px;">Morphological Metrics</div>
+            {% if result.morphology %}
+                {% for path in result.morphology %}
+                <div style="font-weight:700;color:var(--blue-dark);margin:10px 0 6px;">Nerve Path {{ path.path_id }}</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for key, value in path.__dict__.items() %}
+                        <tr>
+                            <td>{{ key }}</td>
+                            <td>
+                                {% if value is mapping %}
+                                (structure)
+                                {% elif value is string or value is number %}
+                                {{ value }}
+                                {% else %}
+                                Array of {{ value|length }} elements
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endfor %}
+            {% else %}
+                <div class="warning">
+                    <div class="warn-title">Morphology unavailable</div>
+                    <div>Morphological analysis could not be completed for this image.</div>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- ================= BOTTOM : CLINICAL SUMMARY ================= -->
+    <div class="section-title">Clinical Summary</div>
+    <div class="summary">
+        <ul>
+            {% if result.success %}
+            <li><span class="tick">&#10003;</span> Canal detected</li>
+            {% else %}
+            <li><span class="cross">&#10007;</span> Canal not detected</li>
+            {% endif %}
+
+            {% if result.morphology %}
+            <li><span class="tick">&#10003;</span> Morphological analysis completed</li>
+            {% else %}
+            <li><span class="cross">&#10007;</span> Morphological analysis unavailable</li>
+            {% endif %}
+
+            {% if result.measurement_available %}
+            <li><span class="tick">&#10003;</span> Distance measured</li>
+            {% else %}
+            <li><span class="cross">&#10007;</span> Distance unavailable</li>
+            {% endif %}
+        </ul>
+    </div>
+
+    <!-- ================= FOOTER ================= -->
+    <div class="footer">
+        <div class="brand">AI-Assisted Dental Nerve Mapping</div>
+        <div>VTU Final Year Project</div>
+    </div>
+
+</div>
+</body>
+</html>

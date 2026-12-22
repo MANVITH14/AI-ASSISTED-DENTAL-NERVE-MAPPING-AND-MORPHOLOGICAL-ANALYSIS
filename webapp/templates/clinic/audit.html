@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Trail - {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="h3 mb-1" style="font-weight: 700;">Clinical & Security Audit Trail</h1>
+            <p class="text-muted mb-0">
+                Immutable activity log for <strong>{{ clinic.name }}</strong> &bull; {{ pagination.total }} total recorded events
+            </p>
+        </div>
+        <div>
+            <a href="{{ url_for('clinic.doctors') }}" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="bi bi-people me-1"></i> Doctor Roster
+            </a>
+            <a href="{{ url_for('main.history') }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-clock-history me-1"></i> Analysis History
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters Card -->
+    <div class="card shadow-sm border-0 mb-4" style="background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); border-radius: 12px;">
+        <div class="card-body p-3">
+            <form method="GET" action="{{ url_for('clinic.audit_trail') }}" class="row g-2 align-items-end">
+                <!-- User Filter -->
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Practitioner / Actor</label>
+                    <select name="doctor_id" class="form-select form-select-sm">
+                        <option value="">All Practitioners & Staff</option>
+                        {% for doc in clinic_doctors %}
+                        <option value="{{ doc.id }}" {% if doctor_filter == doc.id %}selected{% endif %}>
+                            {{ doc.name }} ({{ doc.role }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Action Filter -->
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Action Type</label>
+                    <select name="action" class="form-select form-select-sm">
+                        <option value="">All Actions</option>
+                        {% for act in actions %}
+                        <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>
+                            {{ act }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Date Range -->
+                <div class="col-md-2">
+                    <label class="form-label text-muted small fw-bold mb-1">From Date</label>
+                    <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-muted small fw-bold mb-1">To Date</label>
+                    <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+                </div>
+
+                <!-- Submit & Clear -->
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">
+                        <i class="bi bi-funnel me-1"></i> Filter
+                    </button>
+                    <a href="{{ url_for('clinic.audit_trail') }}" class="btn btn-outline-secondary btn-sm" title="Reset Filters">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Audit Events Table -->
+    <div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size: 0.88rem;">
+                <thead class="table-light text-muted text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                    <tr>
+                        <th style="padding-left: 1.25rem;">Timestamp (UTC)</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Target Resource</th>
+                        <th>IP Address</th>
+                        <th style="padding-right: 1.25rem;">Context Metadata</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if logs %}
+                        {% for log in logs %}
+                        <tr>
+                            <!-- Timestamp -->
+                            <td class="text-nowrap fw-semibold text-secondary" style="padding-left: 1.25rem;">
+                                {{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </td>
+
+                            <!-- Actor -->
+                            <td>
+                                {% if log.user %}
+                                    <div class="fw-bold text-dark">{{ log.user.name }}</div>
+                                    <div class="text-muted small">{{ log.user.role }} &bull; {{ log.user.email }}</div>
+                                {% else %}
+                                    <span class="text-muted fst-italic">Anonymous / System</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Action Badge -->
+                            <td>
+                                {% if 'SUCCESS' in log.action or 'COMPLETED' in log.action or 'ACTIVATED' in log.action %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                        {{ log.action }}
+                                    </span>
+                                {% elif 'FAILURE' in log.action or 'FAILED' in log.action %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
+                                        {{ log.action }}
+                                    </span>
+                                {% elif 'DEACTIVATED' in log.action %}
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">
+                                        {{ log.action }}
+                                    </span>
+                                {% elif 'DOWNLOADED' in log.action or 'VIEWED' in log.action %}
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">
+                                        {{ log.action }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">
+                                        {{ log.action }}
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Resource -->
+                            <td>
+                                {% if log.resource_type %}
+                                    <span class="text-uppercase small fw-bold text-secondary">{{ log.resource_type }}</span>:
+                                    <code class="text-muted small" title="{{ log.resource_id }}">{{ log.resource_id[:8] if log.resource_id else 'N/A' }}...</code>
+                                {% else %}
+                                    <span class="text-muted small">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- IP Address -->
+                            <td class="text-muted font-monospace small">
+                                {{ log.ip_address or '—' }}
+                            </td>
+
+                            <!-- Metadata -->
+                            <td style="padding-right: 1.25rem;">
+                                {% set meta = log.get_metadata() %}
+                                {% if meta %}
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for k, v in meta.items() %}
+                                            <span class="badge bg-light text-dark border small" style="font-weight: 500;">
+                                                <span class="text-muted">{{ k }}:</span> {{ v }}
+                                            </span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted small">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <div class="text-muted">
+                                    <i class="bi bi-shield-check" style="font-size: 2.5rem;"></i>
+                                    <h5 class="mt-2 mb-1 fw-bold">No Audit Events Found</h5>
+                                    <p class="small text-muted mb-0">No activity recorded matching the specified filter criteria.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center py-3 px-4">
+            <div class="text-muted small">
+                Showing page <strong>{{ pagination.page }}</strong> of <strong>{{ pagination.pages }}</strong> ({{ pagination.total }} entries)
+            </div>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('clinic.audit_trail', page=pagination.prev_num, doctor_id=doctor_filter, action=action_filter, start_date=start_date, end_date=end_date) }}">
+                            &laquo; Previous
+                        </a>
+                    </li>
+                    <li class="page-item disabled">
+                        <span class="page-link text-dark fw-bold">{{ pagination.page }}</span>
+                    </li>
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('clinic.audit_trail', page=pagination.next_num, doctor_id=doctor_filter, action=action_filter, start_date=start_date, end_date=end_date) }}">
+                            Next &raquo;
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

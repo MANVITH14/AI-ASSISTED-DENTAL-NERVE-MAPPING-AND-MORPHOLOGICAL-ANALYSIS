@@ -1,0 +1,484 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Result - {{ analysis.original_filename }}{% endblock %}
+
+{% block content %}
+<!-- Top Header & Metadata -->
+<div class="section-header">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
+                <h1 class="page-title" style="margin-bottom: 0;">{{ analysis.original_filename }}</h1>
+                <span class="badge {% if analysis.status == 'COMPLETED' %}badge-success{% elif analysis.status == 'FAILED' %}badge-danger{% else %}badge-warning{% endif %}">
+                    {{ analysis.status }}
+                </span>
+            </div>
+            <p class="page-subtitle">
+                Analysis Date: {{ analysis.created_at.strftime('%B %d, %Y at %H:%M UTC') }}
+                {% if analysis.completed_at %}
+                    &bull; Completed in {{ ((analysis.completed_at - analysis.created_at).total_seconds())|round(1) }}s
+                {% endif %}
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem;">
+            <a href="{{ url_for('analysis.new') }}" class="btn btn-outline">
+                + New Analysis
+            </a>
+            {% if analysis.status == 'COMPLETED' %}
+            <a href="{{ url_for('analysis.download', analysis_id=analysis.id, format='pdf') }}" class="btn btn-primary">
+                Download PDF Report
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Subtle Technical Identity Bar -->
+<div style="background-color: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 0.5rem 1rem; margin-bottom: 1.5rem; font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;">
+    <span><strong>Analysis ID:</strong> <code style="font-family: var(--font-mono); color: var(--text);">{{ analysis.id }}</code></span>
+    <span><strong>Engine:</strong> YOLOv8s-seg &bull; Mandibular Canal (Class 5) &bull; conf=0.25</span>
+</div>
+
+<!-- ----------------------------------------------------------------------- -->
+<!-- PROCESSING STATE                                                        -->
+<!-- ----------------------------------------------------------------------- -->
+{% if analysis.status in ['QUEUED', 'PROCESSING'] %}
+<div class="card" style="text-align: center; padding: 4rem 2rem;">
+    <div class="spinner"></div>
+    <h2 style="font-size: 1.3rem; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">
+        Analysis in Progress
+    </h2>
+    <p style="color: var(--muted); max-width: 540px; margin: 0 auto 1.5rem;">
+        Your dental panoramic radiograph is being processed by the AI segmentation engine. Mandibular canal isolation, morphological curvature calculation, and distance mapping are underway.
+    </p>
+    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background-color: var(--surface-alt); padding: 0.5rem 1rem; border-radius: 9999px; font-size: 0.82rem; color: var(--text-secondary);">
+        <span class="user-avatar-dot"></span> State: <strong>{{ analysis.status }}</strong> &bull; Please refresh in a moment
+    </div>
+</div>
+
+<!-- ----------------------------------------------------------------------- -->
+<!-- FAILED STATE                                                            -->
+<!-- ----------------------------------------------------------------------- -->
+{% elif analysis.status == 'FAILED' %}
+<div class="card" style="border-color: var(--danger-border);">
+    <div class="card-header" style="background-color: var(--danger-bg); border-color: var(--danger-border);">
+        <h2 class="card-title" style="color: var(--danger);">Analysis Could Not Be Completed</h2>
+        <span class="badge badge-danger">Failed</span>
+    </div>
+    <div class="card-body">
+        <p style="color: var(--text); font-size: 0.95rem; margin-bottom: 1rem;">
+            The automated pipeline was unable to complete anatomical mapping on this radiograph.
+        </p>
+        <div class="alert alert-danger" style="margin-bottom: 1.5rem;">
+            <strong>Notice:</strong> {{ analysis.error_message or "An internal error occurred during image segmentation. Please ensure the uploaded file is a high-resolution, uncorrupted dental panoramic radiograph." }}
+        </div>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1.5rem;">
+            Possible reasons include excessive blur, extreme radiopacity artifacts, or an unstandardized projection angle.
+        </p>
+        <a href="{{ url_for('analysis.new') }}" class="btn btn-primary">
+            Try Another Radiograph
+        </a>
+    </div>
+</div>
+
+<!-- ----------------------------------------------------------------------- -->
+<!-- COMPLETED STATE                                                         -->
+<!-- ----------------------------------------------------------------------- -->
+{% elif analysis.status == 'COMPLETED' %}
+
+<!-- HERO SECTION: CLINICAL AI VISUALIZATION -->
+<div class="hero-panel">
+    <div class="hero-header">
+        <div>
+            <h2 class="hero-title">Final AI-Assisted Clinical Visualization</h2>
+            <span style="font-size: 0.82rem; color: var(--muted);">Click image to inspect in full resolution</span>
+        </div>
+        <span class="badge badge-success">Multi-Structure Overlay</span>
+    </div>
+
+    <div class="hero-img-wrap">
+        {% if result and result.overlay_path %}
+        <img class="hero-img" 
+             src="{{ url_for('analysis.artifact', analysis_id=analysis.id, filename='clinical_overlay.png') }}" 
+             alt="Clinical AI Multi-Structure Overlay" 
+             data-zoomable
+             data-caption="Final AI-Assisted Clinical Visualization — Mandibular canal and anatomical structures">
+        {% else %}
+        <div style="color: #94A3B8; padding: 3rem;">Visualization overlay could not be rendered.</div>
+        {% endif %}
+    </div>
+
+    <div class="hero-legend">
+        <div class="legend-item">
+            <span class="legend-color legend-blue"></span>
+            <span>Blue = Mandibular Canal (IAN)</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color legend-red"></span>
+            <span>Red = Tooth Structure</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color legend-yellow"></span>
+            <span>Yellow = Canal Centerline</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color legend-green"></span>
+            <span>Green = Distance Vector</span>
+        </div>
+    </div>
+</div>
+
+<!-- KEY RESULT CARDS -->
+<div class="metrics-grid">
+    <div class="metric-card">
+        <span class="metric-label">Mandibular Canal</span>
+        <span class="metric-value" style="color: {% if result and result.canal_detected %}var(--success){% else %}var(--danger){% endif %};">
+            {{ 'Detected' if (result and result.canal_detected) else 'Not Detected' }}
+        </span>
+        <span class="metric-sub">Inferior alveolar nerve canal</span>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Tooth Structure</span>
+        <span class="metric-value" style="color: {% if result and result.tooth_detected %}var(--primary){% else %}var(--warning){% endif %};">
+            {{ 'Detected' if (result and result.tooth_detected) else 'Not Detected' }}
+        </span>
+        <span class="metric-sub">Crown / root segmentation</span>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Tooth–Canal Distance</span>
+        <span class="metric-value" style="color: {% if result and result.measurement_available %}var(--accent-dark){% else %}var(--muted){% endif %};">
+            {% if result and result.measurement_available and result.distance_pixels is not none %}
+                {{ "%.2f"|format(result.distance_pixels) }} <span style="font-size: 1rem; font-weight: 600;">px</span>
+            {% else %}
+                <span style="font-size: 1.25rem;">Not Available</span>
+            {% endif %}
+        </span>
+        <span class="metric-sub">Image-space shortest vector</span>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Model Operating Baseline</span>
+        <span class="metric-value" style="font-size: 1.5rem; color: var(--primary);">
+            conf = 0.25
+        </span>
+        <span class="metric-sub">Held-out test precision: 75.85%</span>
+    </div>
+</div>
+
+<!-- DISTANCE SECTION -->
+{% if result and result.measurement_available and result.distance_pixels is not none %}
+<div class="card" style="border-left: 4px solid var(--accent);">
+    <div class="card-header">
+        <h2 class="card-title">Proximity &amp; Distance Vector Assessment</h2>
+        <span class="badge badge-info">Image-Space Measurement</span>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; flex-wrap: wrap; gap: 2rem; align-items: center;">
+            <div style="flex: 1; min-width: 260px;">
+                <div style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; font-weight: 700;">
+                    Minimum Tooth–Canal Distance
+                </div>
+                <div style="font-size: 2.25rem; font-weight: 800; color: var(--accent-dark); line-height: 1.2; margin: 0.25rem 0;">
+                    {{ "%.2f"|format(result.distance_pixels) }} <span style="font-size: 1.1rem; font-weight: 600;">pixels</span>
+                </div>
+                {% if result.tooth_centerline_distance_pixels is not none %}
+                <div style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                    Distance to Anatomical Centerline: <strong>{{ "%.2f"|format(result.tooth_centerline_distance_pixels) }} pixels</strong>
+                </div>
+                {% endif %}
+                <div style="font-size: 0.82rem; color: var(--muted); margin-top: 0.75rem; line-height: 1.4;">
+                    Image-space pixel measurement represents direct Euclidean distance on the radiographic sensor plane. Real-world millimeter conversion requires calibrated sensor DICOM metadata.
+                </div>
+            </div>
+
+            {% if result.distance_path %}
+            <div style="width: 240px; height: 160px; background-color: #0A0F1A; border-radius: var(--radius); overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                <img src="{{ url_for('analysis.artifact', analysis_id=analysis.id, filename='distance.png') }}" 
+                     alt="Distance Vector Visualization" 
+                     style="max-width: 100%; max-height: 100%; cursor: zoom-in;"
+                     data-zoomable
+                     data-caption="Tooth–Canal Distance Vector Visualization">
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card" style="border-left: 4px solid var(--warning);">
+    <div class="card-body" style="padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1rem;">
+        <span style="font-size: 1.75rem; color: var(--warning);">⚠</span>
+        <div>
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--warning); margin-bottom: 0.15rem;">
+                Distance Measurement Unavailable
+            </h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">
+                A suitable reference tooth structure in close proximity to the segmented mandibular canal was not identified in this projection.
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- IMAGE INSPECTION GRID -->
+<div class="section-header" style="margin-top: 2rem;">
+    <h2 class="page-title" style="font-size: 1.3rem;">Image Inspection Gallery</h2>
+    <p class="page-subtitle">Inspect segmented morphological layers and raw inputs individually. Click any panel to view enlarged.</p>
+</div>
+
+<div class="inspection-grid">
+    <!-- Original Radiograph -->
+    <div class="image-card">
+        <div class="image-card-head">Original Radiograph</div>
+        <div class="image-card-body">
+            <img src="{{ url_for('analysis.artifact', analysis_id=analysis.id, filename=analysis.stored_filename) }}" 
+                 alt="Original Radiograph" 
+                 data-zoomable
+                 data-caption="Original Panoramic Radiograph">
+        </div>
+    </div>
+
+    <!-- Clinical AI Overlay -->
+    <div class="image-card">
+        <div class="image-card-head">Clinical AI Overlay</div>
+        <div class="image-card-body">
+            {% if result and result.overlay_path %}
+            <img src="{{ url_for('analysis.artifact', analysis_id=analysis.id, filename='clinical_overlay.png') }}" 
+                 alt="Clinical Overlay" 
+                 data-zoomable
+                 data-caption="Multi-Structure Clinical AI Overlay">
+            {% else %}
+            <div class="image-card-empty">Unavailable</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Canal Mask -->
+    <div class="image-card">
+        <div class="image-card-head">Mandibular Canal (IAN) Mask</div>
+        <div class="image-card-body">
+            {% if result and result.canal_detected %}
+            <img src="{{ url_for('analysis.artifact', analysis_id=analysis.id, filename='canal_mask.png') }}" 
+                 alt="Canal Segmentation Mask" 
+                 data-zoomable
+                 data-caption="Binary Mandibular Canal Mask (Class 5)">
+            {% else %}
+            <div class="image-card-empty">Canal Not Detected</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Centerline -->
+    <div class="image-card">
+        <div class="image-card-head">Canal Anatomical Centerline</div>
+        <div class="image-card-body">
+            {% if result and result.canal_detected %}
+            <img src="{{ url_for('analysis.artifact', analysis_id=analysis.id, filename='centerline.png') }}" 
+                 alt="Anatomical Centerline" 
+                 data-zoomable
+                 data-caption="Skeletonized Anatomical Canal Centerline">
+            {% else %}
+            <div class="image-card-empty">Centerline Skipped</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tooth Mask -->
+    <div class="image-card">
+        <div class="image-card-head">Tooth Structure Mask</div>
+        <div class="image-card-body">
+            {% if result and result.tooth_detected %}
+            <img src="{{ url_for('analysis.artifact', analysis_id=analysis.id, filename='tooth_mask.png') }}" 
+                 alt="Tooth Structure Mask" 
+                 data-zoomable
+                 data-caption="Segmented Tooth Structure Mask">
+            {% else %}
+            <div class="image-card-empty">No Tooth Detected</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Distance Visualization -->
+    <div class="image-card">
+        <div class="image-card-head">Distance Visualization</div>
+        <div class="image-card-body">
+            {% if result and result.measurement_available and result.distance_path %}
+            <img src="{{ url_for('analysis.artifact', analysis_id=analysis.id, filename='distance.png') }}" 
+                 alt="Distance Vector Visualization" 
+                 data-zoomable
+                 data-caption="Tooth–Canal Distance Vector Visualization">
+            {% else %}
+            <div class="image-card-empty">Measurement Skipped</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- MORPHOLOGICAL ANALYSIS -->
+{% if morphology and morphology|length > 0 %}
+<div class="section-header" style="margin-top: 2rem;">
+    <h2 class="page-title" style="font-size: 1.3rem;">Morphological &amp; Curvature Analysis</h2>
+    <p class="page-subtitle">Quantitative anatomical metrics computed along the extracted canal centerline.</p>
+</div>
+
+{% for segment in morphology %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Canal Morphometry ({{ segment.get('nerve_type', 'Inferior Alveolar Nerve')|replace('_', ' ')|title }})</h3>
+        {% if segment.get('Path Confidence (Heuristic)') is not none %}
+        <span class="badge badge-info">Path Confidence: {{ segment.get('Path Confidence (Heuristic)') }}%</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <div class="metrics-grid" style="margin-bottom: 0;">
+            {% set friendly_names = {
+                'Canal Length (Pixels)': 'Canal Length (Pixels)',
+                'Estimated Canal Length (mm)': 'Estimated Length (mm)',
+                'tortuosity': 'Tortuosity',
+                'arc_chord_ratio': 'Arc-Chord Ratio',
+                'mean_curvature': 'Mean Curvature',
+                'max_curvature': 'Maximum Curvature',
+                'std_curvature': 'Curvature Std Dev',
+                'mean_bending_angle': 'Mean Bending Angle (rad)',
+                'std_bending_angle': 'Std Bending Angle (rad)',
+                'endpoint_distance': 'Endpoint Distance (px)',
+                'fractal_dimension': 'Fractal Dimension',
+                'Entry Angle': 'Entry Angle (°)',
+                'Exit Angle': 'Exit Angle (°)',
+                'Maximum Deviation Angle': 'Max Deviation Angle (°)',
+                'Principal Direction': 'Principal Direction'
+            } %}
+
+            {% for key, label in friendly_names.items() %}
+                {% if key in segment and segment[key] is not none %}
+                <div class="metric-card" style="padding: 1rem;">
+                    <span class="metric-label">{{ label }}</span>
+                    <span class="metric-value" style="font-size: 1.3rem;">
+                        {% if segment[key] is number %}
+                            {{ "%.2f"|format(segment[key]) }}
+                        {% else %}
+                            {{ segment[key] }}
+                        {% endif %}
+                    </span>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- DETECTION SUMMARY & CLINICAL INTERPRETATION -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
+    <!-- Detection Summary -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">YOLO Detection Summary</h3>
+            <span class="badge badge-neutral">Class Inferences</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-container" style="border: none; border-radius: 0;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Anatomical / Pathological Class</th>
+                            <th style="text-align: right;">Instance Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set found_count = 0 %}
+                        {% for obj_name, cnt in detection_summary.items() %}
+                            {% if cnt > 0 %}
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text);">{{ obj_name }}</td>
+                                <td style="text-align: right; font-weight: 700; color: var(--primary);">{{ cnt }}</td>
+                            </tr>
+                            {% endif %}
+                        {% endfor %}
+                        {% if detection_summary|length == 0 %}
+                        <tr>
+                            <td colspan="2" style="text-align: center; color: var(--muted); padding: 1.5rem;">
+                                No structures cataloged in summary.
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI-Assisted Interpretation -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">AI-Assisted Interpretation</h3>
+            <span class="badge badge-info">Decision Support</span>
+        </div>
+        <div class="card-body">
+            <div style="margin-bottom: 1.25rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                    <span style="font-weight: 700; color: {% if result and result.canal_detected %}var(--success){% else %}var(--danger){% endif %}; font-size: 1.1rem;">
+                        {% if result and result.canal_detected %}✓{% else %}✗{% endif %}
+                    </span>
+                    <span style="font-size: 0.95rem; font-weight: 600;">
+                        Mandibular canal segmentation: {{ 'Completed' if (result and result.canal_detected) else 'Failed' }}
+                    </span>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                    <span style="font-weight: 700; color: {% if result and result.measurement_available %}var(--success){% else %}var(--warning){% endif %}; font-size: 1.1rem;">
+                        {% if result and result.measurement_available %}✓{% else %}⚠{% endif %}
+                    </span>
+                    <span style="font-size: 0.95rem; font-weight: 600;">
+                        Tooth–canal proximity analysis: {{ 'Completed' if (result and result.measurement_available) else 'Unavailable' }}
+                    </span>
+                </div>
+
+                {% if clinical_summary and clinical_summary.recommendation %}
+                <div style="background-color: var(--surface-alt); padding: 1rem; border-radius: var(--radius); border-left: 3px solid var(--primary); margin-top: 1rem;">
+                    <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: 0.25rem;">
+                        Recommendation
+                    </div>
+                    <div style="font-size: 0.95rem; font-weight: 600; color: var(--text);">
+                        {{ clinical_summary.recommendation }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div style="font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--border-light); padding-top: 0.75rem; line-height: 1.4;">
+                <strong>Notice:</strong> Clinical decisions should be made by qualified dental professionals. Findings generated by this system must be verified against clinical history and 3D CBCT imaging where indicated.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECURE REPORT DOWNLOADS -->
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3 class="card-title">Authenticated Report Downloads</h3>
+        <span class="badge badge-success">Session Protected</span>
+    </div>
+    <div class="card-body">
+        <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+            Export analysis artifacts in standardized clinical and research formats. All downloads are generated dynamically and verified against your authenticated session.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+            <a class="btn btn-primary" href="{{ url_for('analysis.download', analysis_id=analysis.id, format='pdf') }}">
+                📄 Download PDF Clinical Report
+            </a>
+            <a class="btn btn-secondary" href="{{ url_for('analysis.download', analysis_id=analysis.id, format='json') }}">
+                📦 Download JSON Data
+            </a>
+            <a class="btn btn-secondary" href="{{ url_for('analysis.download', analysis_id=analysis.id, format='csv') }}">
+                📊 Download CSV Table
+            </a>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Practitioner Registration - Dental AI Platform{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper" style="max-width: 480px;">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="brand-icon" style="margin: 0 auto 0.75rem;">IAN</div>
+            <h1 class="auth-title">Practitioner Registration</h1>
+            <p class="auth-subtitle">Create a verified clinician account for dental AI analyses</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.signup') }}">
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.name.label(class="form-label") }}
+                {{ form.name(class="form-control", placeholder="Dr. Jane Doe", autocomplete="name", required=true) }}
+                {% if form.name.errors %}
+                    <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                        {{ form.name.errors[0] }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                {{ form.email.label(class="form-label") }}
+                {{ form.email(class="form-control", placeholder="jane.doe@clinic.org", autocomplete="email", required=true) }}
+                {% if form.email.errors %}
+                    <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                        {{ form.email.errors[0] }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                {{ form.password.label(class="form-label") }}
+                {{ form.password(class="form-control", placeholder="Minimum 8 characters", autocomplete="new-password", required=true) }}
+                {% if form.password.errors %}
+                    <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                        {{ form.password.errors[0] }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                {{ form.password_confirm.label(class="form-label") }}
+                {{ form.password_confirm(class="form-control", placeholder="Re-enter password", autocomplete="new-password", required=true) }}
+                {% if form.password_confirm.errors %}
+                    <div style="color: var(--danger); font-size: 0.8rem; margin-top: 0.35rem;">
+                        {{ form.password_confirm.errors[0] }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top: 0.75rem;">
+                Create Clinician Account
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light); font-size: 0.88rem; color: var(--muted);">
+            Already have an account? 
+            <a href="{{ url_for('auth.login') }}" style="font-weight: 600; color: var(--accent-dark);">Sign in here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
