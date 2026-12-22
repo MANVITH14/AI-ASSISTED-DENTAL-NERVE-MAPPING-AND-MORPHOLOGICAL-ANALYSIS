@@ -1,3 +1,13 @@
+---
+title: AI-Assisted Dental Nerve Mapping
+emoji: 🦷
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # AI-Assisted Dental Nerve Mapping & Morphological Analysis Platform
 
 > **Clinical Decision Support System for Preoperative Inferior Alveolar Nerve & Mandibular Canal Assessment**  
