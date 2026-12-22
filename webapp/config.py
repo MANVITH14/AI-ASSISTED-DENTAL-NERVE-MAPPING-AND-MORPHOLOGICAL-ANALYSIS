@@ -95,6 +95,15 @@ class Config:
         """Hook for configuration-specific initialization."""
         cls.INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
         cls.ANALYSES_FOLDER.mkdir(parents=True, exist_ok=True)
+        # Reassemble production weights if cloned from chunked GitHub parts
+        if not cls.MODEL_PATH.exists():
+            parts_dir = cls.MODEL_PATH.parent / "parts"
+            parts = sorted(parts_dir.glob("best.pt.part*"))
+            if parts:
+                cls.MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+                with cls.MODEL_PATH.open("wb") as out_f:
+                    for part in parts:
+                        out_f.write(part.read_bytes())
 
 
 class DevelopmentConfig(Config):

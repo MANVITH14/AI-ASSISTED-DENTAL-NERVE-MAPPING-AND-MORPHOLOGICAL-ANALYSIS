@@ -21,6 +21,7 @@ dental_nerve_mapping/data/
 *_sprint*.py
 models/*_old.pt
 models/*_before_*.pt
+models/best.pt
 yolov8s-seg.pt
 project_structure.txt
 project_tree_before.txt

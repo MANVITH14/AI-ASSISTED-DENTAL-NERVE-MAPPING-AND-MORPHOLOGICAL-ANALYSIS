@@ -21,8 +21,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY . .
 
-# Ensure runtime directories exist for SQLite fallback, uploads, and analysis outputs
-RUN mkdir -p instance output/analyses output/pipeline webapp/uploads
+# Reassemble models/best.pt from split chunks and ensure runtime directories exist
+RUN cat models/parts/best.pt.part* > models/best.pt && \
+    mkdir -p instance output/analyses output/pipeline webapp/uploads
 
 EXPOSE 5000
 
